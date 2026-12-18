@@ -1,0 +1,11 @@
+{
+    "customLocalFormatters.formatters": [
+    {
+      "command": "runic",
+      "languages": ["julia"]
+    }
+],
+"[julia]": {
+  "editor.defaultFormatter": "simkimsia.custom-local-formatters"
+}
+}
