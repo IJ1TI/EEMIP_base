@@ -9,3 +9,6 @@ XLSX = "fdbf4ff8-1666-58a4-91e7-1b58723a45e0"
 
 [sources]
 EEMIP_base = {path = ".."}
+
+[compat]
+XLSX = "0.13.5"
