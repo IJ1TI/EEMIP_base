@@ -7,5 +7,6 @@
 ],
 "[julia]": {
   "editor.defaultFormatter": "simkimsia.custom-local-formatters"
-}
+},
+"julia.environmentPath": "/home/jt/DevOps/ABemc/EEMIP/EEMIP_base/dev"
 }

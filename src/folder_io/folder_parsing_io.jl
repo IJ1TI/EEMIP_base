@@ -26,11 +26,10 @@ generate_pulse_metadata(::Registration) = DataFrame(
 
 # -- FILE METADATA UPDATER 
 
-function update_pulse_metadata(name::String, ts_matrix::Matrix{Float64}, pulse_metadata::DataFrame, curr_Ts::Float64, type::Calibration, class_ts::String)
+function update_pulse_metadata(name::String, ts_matrix::Matrix{Float64}, max_voltage::Float64, pulse_metadata::DataFrame, curr_Ts::Float64, type::Calibration, class_ts::String)
     input_type, eq_type, cable_type = parse_metadata_from_filename(name, type)
     input_dynm, polarity, voltage_class = parse_input_type(input_type)
 
-    max_voltage = maximum(abs.(@view ts_matrix[:,2]))
     S = energy_spectrum(@view(ts_matrix[:,2]), curr_Ts*ts_multiplier)
     
     freq_peaks = round.(find_peaks(S).freq_peaks; sigdigits = 3)
@@ -42,8 +41,7 @@ function update_pulse_metadata(name::String, ts_matrix::Matrix{Float64}, pulse_m
     push!(pulse_metadata, [name, round(max_voltage; digits = 2), input_dynm, voltage_class, polarity, string(freq_peaks)])
 end
 
-function update_pulse_metadata(name::String, ts_matrix::Matrix{Float64}, pulse_metadata::DataFrame, curr_Ts::Float64, type::Registration, class_ts::String)
-    max_voltage = maximum(abs.(@view ts_matrix[:,2]))
+function update_pulse_metadata(name::String, ts_matrix::Matrix{Float64}, max_voltage::Float64, pulse_metadata::DataFrame, curr_Ts::Float64, type::Registration, class_ts::String)
     time = parse_metadata_from_filename(name, type)
     push!(pulse_metadata, [name, round(max_voltage; digits = 2), class_ts, "--", time])
 end
@@ -92,7 +90,7 @@ function convert_eemp_data!(f5d::HDF5.File, fileset::Vector{AbstractString}, ori
     group_name = "/data"
     channel_file_group = create_group(f5d, group_name)
     
-    @info "Number of registrations: ", size(fileset)
+    @info "Parsing: $(origin_path)"
 
     # file parameters 
     Ts = nothing 
@@ -119,6 +117,7 @@ function convert_eemp_data!(f5d::HDF5.File, fileset::Vector{AbstractString}, ori
         curr_trigg_pos = trigger_pos(@view ts_matrix[:,1])
         curr_Ts = round(refresh_estimate(@view ts_matrix[:,1]), sigdigits=2)
         curr_LSB_est = round(lsb_estimate(@view ts_matrix[:,2]), sigdigits=2)
+
         if curr_LSB_est == Inf
             @warn "Problematic $(file). Could not compute LSB, but it will be parsed!"
         end
@@ -143,7 +142,7 @@ function convert_eemp_data!(f5d::HDF5.File, fileset::Vector{AbstractString}, ori
         HDF5.attributes(channel_file_group[name])["Ts"] = curr_Ts
         HDF5.attributes(channel_file_group[name])["Trig_id"] = curr_trigg_pos
 
-        update_pulse_metadata(name, ts_matrix, pulse_metadata, curr_Ts, meas_type, ts_class)
+        update_pulse_metadata(name, ts_matrix, ampl_pp, pulse_metadata, curr_Ts, meas_type, ts_class)
         
         i % 100 == 0 && @info "Converted $(i) pulses"
     end

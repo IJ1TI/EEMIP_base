@@ -75,11 +75,11 @@ function parse_metadata_from_filename(filename::AbstractString, ::Calibration)
         else
             @warn "Neznámá pozice 2 v názvu: $(keys[2]) Podporováno je pouze `CH1` nebo `CH2`"
         end
-    elseif keylen == 7 || keylen == 6
-        if keys[2] == "CH1"
+    elseif keylen < 10 && keylen >= 5
+        if keys[2] == "CH1" || keys[2] == "CH2"
             return keys[3], keys[4], keys[5]
         else
-            @warn "Neznámá pozice 2 v názvu: $(keys[2]) Podporováno je pouze `CH1`"
+            @warn "Neznámá pozice 2 v názvu: $(keys[2]) Podporováno je pouze `CH1` a `CH2`"
         end
     else
         @warn "Nepodporovaný formát názvu! Problém v názvu $(filename)"
@@ -100,7 +100,7 @@ function parse_metadata_from_filename(filename::AbstractString, ::Registration)
         date_str = split(splitted[1], "-")[2]
         time_str = splitted[2]
         id_num = split(time_str, '-')[end]
-    elseif length(splitted) == 6
+    elseif length(splitted) == 6 || length(splitted) == 7
         date_str = splitted[2]
         time_str = splitted[3]
         id_num = splitted[5]

@@ -16,6 +16,8 @@ export FreqInterval
 # classes assigned by FreqInterval (default interval labels)
 const CLASS_TS_FREQINTER = ["0,5 MHz <", "0,5 ÷ 2,5 MHz", "2,5 ÷ 20 MHz", "> 20 MHz"]
 
+const LF_FREQ_BOUND = 0.150 # in MHz! 
+
 """
     FreqInterval <: Classifier
 
@@ -85,27 +87,20 @@ function classify_pulse!(clf::FreqInterval, params, ts::UnivariateTimeseries, ct
     center!(ts)
     scale!(ts)
 
-    S = energy_spectrum(ts)
-    argm = argmax(S)
+    peaks_original = find_peaks(energy_spectrum(ts))
+    peaks_denseg = find_peaks(energy_spectrum(denseg_ts(ts)))
 
-    if (argm == 2 && flag_DC) || S.dims[1][argm] < clf.lf_freq_thr_MHz
+    peaks = (!isempty(peaks_denseg.freq_peaks) && peaks_denseg.freq_peaks[1] > peaks_original.freq_peaks[1]) ? peaks_denseg : peaks_original
+    
+    isempty(peaks.freq_peaks) && return ClassResult(UNKNOWN_CLASS, UNKNOWN_CLASS, "")
+
+    if (flag_DC && peaks.freq_peaks[1] < LF_FREQ_BOUND) && (count_zero_crossings_hysteresis(ts, clf.zero_cross_thr) < clf.min_zero_crossings || DC_max > clf.dc_ratio*peaks.absolute_power_peaks[1])
         return classify_lf(clf, params, ts, ctx)
     end
 
-    if argm < 6 && (count_zero_crossings_hysteresis(ts, clf.zero_cross_thr) < clf.min_zero_crossings || DC_max > clf.dc_ratio*S[argm])
-        return classify_lf(clf, params, ts, ctx)
-    end 
+    export_str = string(round.(peaks.freq_peaks[1:min(clf.max_freq_peaks, length(peaks.freq_peaks))]; sigdigits = 3))
 
-    peaks_original = find_peaks(S).freq_peaks
-    isempty(peaks_original) && return ClassResult(UNKNOWN_CLASS, UNKNOWN_CLASS, "")
-
-    peaks_span = find_peaks(energy_spectrum(denseg_ts(ts))).freq_peaks
-
-    freq_list = (!isempty(peaks_span) && peaks_span[1] > peaks_original[1]) ? peaks_span : peaks_original
-
-    export_str = string(round.(freq_list[1:min(clf.max_freq_peaks, length(freq_list))]; sigdigits = 3))
-
-    dynamics, class_volt = map_freq_to_interval(clf, freq_list[1], ts_ampl, params.vct)
+    dynamics, class_volt = map_freq_to_interval(clf, peaks.freq_peaks[1], ts_ampl, params.vct)
     return ClassResult(dynamics, class_volt, export_str)
 end 
 

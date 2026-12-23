@@ -6,22 +6,22 @@ global_logger(Logging.ConsoleLogger(stderr, Logging.Info))
 
 ## -- Parse CSV to HDF Single | Calibration | path def 
 
-# data_type = Registration()
-data_type = Calibration()
+data_type = Registration()
+# data_type = Calibration()
 
-etape = "ES_E02"
+etape = "2RB_E1"
 
 path_to_csv_folder = "/home/jt/DevOps/ABemc/data_csv"
 path_to_hdf_folder = "/home/jt/DevOps/ABemc/data_hdf"
 
-## 
+# 
 
 ds_csv = DatasetSettings(path_to_csv_folder, data_type, etape, "", "", FreqInterval())
 ds_hdf = DatasetSettings(path_to_hdf_folder, data_type, etape, "", "", FreqInterval())
 
-contents = get_etape_content(ds_hdf)
+contents = get_etape_content(ds_csv)
 
-## - Parse CSV to HDF | run 
+# - Parse CSV to HDF | run 
 
 for folder_name in get_etape_content(ds_csv)
     ds_csv.mp_idr = folder_name
